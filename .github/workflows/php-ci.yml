@@ -1,46 +1,30 @@
-name: PHP 7.2 CI with PostgreSQL 9.6
+name: PHP CI Pipeline
 
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
-  build:
-    runs-on: ubuntu-20.04
-
-    services:
-      postgres:
-        image: postgres:9.6
-        env:
-          POSTGRES_DB: ci_test
-          POSTGRES_USER: ci_user
-          POSTGRES_PASSWORD: secret
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U ci_user"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
+  php-ci:
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup PHP 7.2.34
+      - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '7.2.34'
-          tools: composer
-          coverage: none
+          php-version: '8.3'
+          extensions: pgsql, mbstring, xml, curl, zip
+          ini-values: post_max_size=256M, upload_max_filesize=256M
 
       - name: Check PHP version
         run: php -v
 
-      - name: Install dependencies (Composer)
+      - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
       - name: Run PHPUnit tests
-        run: vendor/bin/phpunit
+        run: vendor/bin/phpunit --configuration phpunit.xml
